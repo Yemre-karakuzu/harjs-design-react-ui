@@ -3,7 +3,6 @@
 import React, {
   ChangeEvent,
   forwardRef,
-  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -176,7 +175,8 @@ const BaseInput = forwardRef<HTMLInputElement, IProps>(
     };
 
     // useEffects
-    useEffect(() => {
+    // Dış değeri boyamadan önce al; geç alınırsa hızlı yazarken eski metin geri yazılır ve imleç sona kayar
+    useLayoutEffect(() => {
       if (attributes.value !== undefined) setValue(attributes.value ?? "");
     }, [attributes.value]);
 
