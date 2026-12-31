@@ -109,3 +109,32 @@ export const isEndBeforeStart = (
   if (!withTime) return false;
   return isTimeBefore(end, start);
 };
+
+const pad = (value: number, length = 2): string => String(value).padStart(length, "0");
+
+/** Saat dilimi taşıyan metin: `...T14:00:00.000Z` ya da `...T17:00+03:00`. */
+const ZONED_TIME = /T.*(?:Z|[+-]\d{2}(?::?\d{2})?)$/i;
+
+/**
+ * Saatli değerin kullanıcıya görünen metni: "yyyy-MM-ddTHH:mm". Saat dilimi taşıyan değer yerel saate çevrilir;
+ * taşımayan zaten yerel saattir. Yalnız tarih ya da yalnız saat seçilen alanda değer olduğu gibi kalır.
+ */
+export const toLocalValue = (value: string, isClock: boolean, isOnlyClock: boolean): string => {
+  if (!isClock || isOnlyClock || !ZONED_TIME.test(value)) return value;
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  const day = [pad(date.getFullYear(), 4), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
+  return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+/**
+ * Dışarı bildirilen ISO metni. Saatli değer seçilen yerel saatin gerçek anıdır. Yalnız tarih seçilince
+ * saat dilimi günü kaydırmasın diye gün UTC gece yarısı olarak yazılır.
+ */
+export const formatDateValue = (
+  { year, month, day, hours, minutes }: CalendarDay & ClockTime,
+  isClock: boolean,
+): string =>
+  new Date(isClock ? new Date(year, month, day, hours, minutes) : Date.UTC(year, month, day)).toISOString();

@@ -7,6 +7,7 @@ export type DateRangeValue = {
 };
 
 export interface IMultiple {
+  /** Başlangıç ve bitiş; metinlerin biçimi tek seçimle aynıdır. */
   value: DateRangeValue;
   onChange: (value: DateRangeValue) => void;
   direction: "column" | "row";
@@ -14,6 +15,10 @@ export interface IMultiple {
 }
 
 export interface ISingle {
+  /**
+   * ISO metni (`isOnlyClock` ile "HH:mm"). `isClock` ile seçilen yerel saat UTC'ye çevrilir:
+   * Türkiye'de 17:00, "...T14:00:00.000Z" olur.
+   */
   value: string;
   onChange: (value: string) => void;
   direction?: "column" | "row";

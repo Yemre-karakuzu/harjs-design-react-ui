@@ -1,3 +1,5 @@
+import { toLocalValue } from "./helpers";
+
 class DATE {
   public Parse = (value: string, isCloack: boolean = false, isOnlyClock: boolean = false) => {
     if (isOnlyClock) {
@@ -15,7 +17,7 @@ class DATE {
     }
 
     // Seçilmiş Tarih ve Zaman
-    const [sd, st] = value.split("T");
+    const [sd, st] = toLocalValue(value, isCloack, isOnlyClock).split("T");
     const [y, m, d] = sd.split("-").map(Number);
 
     // Zaman Bilgileri
@@ -43,7 +45,7 @@ class DATE {
       return `${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`;
     }
 
-    const [date, time] = value.split("T");
+    const [date, time] = toLocalValue(value, isCloack, isOnlyClock).split("T");
     const [hour, minute] = isCloack && time ? time.split(":") : ["hh", "mm"];
 
     if (!isCloack) return date || "";

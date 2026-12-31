@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  formatDateValue,
   getEndTimeMinConstraint,
   isDayBefore,
   isEndBeforeStart,
@@ -9,6 +10,7 @@ import {
   isTimeBefore,
   shouldDisableEndHour,
   shouldDisableEndMinute,
+  toLocalValue,
 } from "./helpers.ts";
 
 test("isDayBefore: earlier calendar day", () => {
@@ -101,5 +103,53 @@ test("isIncompleteYear: yıl dört haneye ulaşana kadar true", () => {
 
   for (const value of ["2025-10-11", "1925-10-11", "2025-10-11T09:30", ""]) {
     assert.equal(isIncompleteYear(value), false);
+  }
+});
+
+const at = (day: number, hours = 0, minutes = 0) => ({ year: 2025, month: 2, day, hours, minutes });
+
+/** Testi verilen saat diliminde çalıştırır; sonuç testin koştuğu makineye bağlı kalmaz. */
+const inZone = (zone: string, run: () => void) => {
+  const previous = process.env.TZ;
+  process.env.TZ = zone;
+  try {
+    run();
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
+};
+
+test("saatli değer seçilen yerel saatin gerçek anıdır", () => {
+  const cases = [
+    ["Europe/Istanbul", "2025-03-14T14:05:00.000Z"],
+    ["UTC", "2025-03-14T17:05:00.000Z"],
+    ["America/New_York", "2025-03-14T21:05:00.000Z"],
+  ] as const;
+
+  for (const [zone, iso] of cases) {
+    inZone(zone, () => {
+      assert.equal(formatDateValue(at(14, 17, 5), true), iso);
+      assert.equal(new Date(iso).getHours(), 17);
+      assert.equal(toLocalValue(iso, true, false), "2025-03-14T17:05");
+    });
+  }
+});
+
+test("toLocalValue yalnız saat dilimi taşıyan saatli değeri çevirir", () => {
+  inZone("Europe/Istanbul", () => {
+    assert.equal(toLocalValue("2025-03-14T22:30:00.000Z", true, false), "2025-03-15T01:30");
+    assert.equal(toLocalValue("2025-03-14T14:00+00:00", true, false), "2025-03-14T17:00");
+    assert.equal(toLocalValue("2025-03-14T17:00:00", true, false), "2025-03-14T17:00:00");
+    assert.equal(toLocalValue("2025-03-14", true, false), "2025-03-14");
+    assert.equal(toLocalValue("2025-13-40T25:00Z", true, false), "2025-13-40T25:00Z");
+    assert.equal(toLocalValue("2025-03-14T00:00:00.000Z", false, false), "2025-03-14T00:00:00.000Z");
+    assert.equal(toLocalValue("07:30", true, true), "07:30");
+  });
+});
+
+test("yalnız tarih seçilince gün hiçbir saat diliminde kaymaz", () => {
+  for (const zone of ["Europe/Istanbul", "America/New_York"]) {
+    inZone(zone, () => assert.equal(formatDateValue(at(14, 9, 5), false), "2025-03-14T00:00:00.000Z"));
   }
 });

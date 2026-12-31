@@ -11,6 +11,7 @@ import Alert from "../../feedback/alert";
 import DATE from "./DATE";
 import {
   clampCalendarPosition,
+  formatDateValue,
   getEndTimeMinConstraint,
   isDayBefore,
   isEndBeforeStart,
@@ -213,6 +214,16 @@ const DatePicker: React.FC<Props> = ({
 
   const getEndDay = (): CalendarDay | null =>
     _endDay.current !== null ? { year: _endYear.current, month: _endMonth.current, day: _endDay.current } : null;
+
+  /** Seçimin dışarı bildirilen metni; gün seçilmemişse boş. */
+  const getIsoValue = (field: "start" | "end"): string => {
+    const day = field === "end" ? getEndDay() : getStartDay();
+    if (!day) return "";
+
+    const hours = field === "end" ? _endHours.current : _hours.current;
+    const minutes = field === "end" ? _endMinutes.current : _minutes.current;
+    return formatDateValue({ ...day, hours, minutes }, isClock);
+  };
 
   const getStartTime = (): ClockTime => ({ hours: _hours.current, minutes: _minutes.current });
 
@@ -478,33 +489,8 @@ const DatePicker: React.FC<Props> = ({
       setSelectedEndHours(_endHours.current);
       setSelectedEndMinutes(_endMinutes.current);
 
-      const startString =
-        _day.current !== null
-          ? new Date(
-              Date.UTC(
-                _year.current,
-                _month.current,
-                _day.current,
-                !isClock ? 0 : _hours.current,
-                !isClock ? 0 : _minutes.current,
-                0,
-              ),
-            ).toISOString()
-          : "";
-
-      const endString =
-        _endDay.current !== null
-          ? new Date(
-              Date.UTC(
-                _endYear.current,
-                _endMonth.current,
-                _endDay.current,
-                !isClock ? 0 : _endHours.current,
-                !isClock ? 0 : _endMinutes.current,
-                0,
-              ),
-            ).toISOString()
-          : "";
+      const startString = getIsoValue("start");
+      const endString = getIsoValue("end");
 
       onChange({ start: startString, end: endString });
       isShutdownOn && setCalendarIsOpen(false);
@@ -521,18 +507,7 @@ const DatePicker: React.FC<Props> = ({
     setSelectedHours(_hours.current);
     setSelectedMinutes(_minutes.current);
 
-    const inputDate = new Date(
-      Date.UTC(
-        _year.current,
-        _month.current,
-        _day.current,
-        !isClock ? 0 : _hours.current,
-        !isClock ? 0 : _minutes.current,
-        0,
-      ),
-    );
-
-    onChange(inputDate.toISOString());
+    onChange(getIsoValue("start"));
     isShutdownOn && setCalendarIsOpen(false);
   };
 
@@ -592,16 +567,7 @@ const DatePicker: React.FC<Props> = ({
     setSelectedHours(_hours.current);
     setSelectedMinutes(_minutes.current);
 
-    const startString = new Date(
-      Date.UTC(
-        _year.current,
-        _month.current,
-        _day.current,
-        !isClock ? 0 : _hours.current,
-        !isClock ? 0 : _minutes.current,
-        0,
-      ),
-    ).toISOString();
+    const startString = getIsoValue("start");
 
     if (multiple) {
       // End Tarihi Güncellemesi.
@@ -617,16 +583,7 @@ const DatePicker: React.FC<Props> = ({
       setSelectedEndHours(_endHours.current);
       setSelectedEndMinutes(_endMinutes.current);
 
-      const endString = new Date(
-        Date.UTC(
-          _endYear.current,
-          _endMonth.current,
-          _endDay.current,
-          !isClock ? 0 : _endHours.current,
-          !isClock ? 0 : _endMinutes.current,
-          0,
-        ),
-      ).toISOString();
+      const endString = getIsoValue("end");
 
       onChange({ start: startString, end: endString });
 
@@ -635,16 +592,7 @@ const DatePicker: React.FC<Props> = ({
       setViewMonth(_month.current);
     } else {
       clampSingleToMin();
-      const clampedStart = new Date(
-        Date.UTC(
-          _year.current,
-          _month.current,
-          _day.current!,
-          !isClock ? 0 : _hours.current,
-          !isClock ? 0 : _minutes.current,
-          0,
-        ),
-      ).toISOString();
+      const clampedStart = getIsoValue("start");
       onChange(clampedStart);
 
       // Takvim görünümünü başlangıç tarihine çek.
@@ -727,33 +675,8 @@ const DatePicker: React.FC<Props> = ({
       setViewMonth(now.getMonth());
       setCalendarIsOpen(false);
 
-      const startInputDate =
-        _day.current !== null
-          ? new Date(
-              Date.UTC(
-                _year.current,
-                _month.current,
-                _day.current,
-                !isClock ? 0 : _hours.current,
-                !isClock ? 0 : _minutes.current,
-                0,
-              ),
-            ).toISOString()
-          : "";
-
-      const endInputDate =
-        _endDay.current !== null
-          ? new Date(
-              Date.UTC(
-                _endYear.current,
-                _endMonth.current,
-                _endDay.current,
-                !isClock ? 0 : _endHours.current,
-                !isClock ? 0 : _endMinutes.current,
-                0,
-              ),
-            ).toISOString()
-          : "";
+      const startInputDate = getIsoValue("start");
+      const endInputDate = getIsoValue("end");
 
       onChange({ start: startInputDate, end: endInputDate });
       return;
@@ -776,18 +699,7 @@ const DatePicker: React.FC<Props> = ({
     setViewMonth(_month.current);
     setCalendarIsOpen(false);
 
-    const inputDate = new Date(
-      Date.UTC(
-        _year.current,
-        _month.current,
-        _day.current!,
-        !isClock ? 0 : _hours.current,
-        !isClock ? 0 : _minutes.current,
-        0,
-      ),
-    );
-
-    onChange(inputDate.toISOString());
+    onChange(getIsoValue("start"));
   };
 
   const setClearButton = () => {
@@ -909,33 +821,8 @@ const DatePicker: React.FC<Props> = ({
     setDateChanged((prev) => !prev);
     setTimeChanged((prev) => !prev);
 
-    const startInputDate =
-      _day.current !== null
-        ? new Date(
-            Date.UTC(
-              _year.current,
-              _month.current,
-              _day.current,
-              !isClock ? 0 : _hours.current,
-              !isClock ? 0 : _minutes.current,
-              0,
-            ),
-          ).toISOString()
-        : "";
-
-    const endInputDate =
-      _endDay.current !== null
-        ? new Date(
-            Date.UTC(
-              _endYear.current,
-              _endMonth.current,
-              _endDay.current,
-              !isClock ? 0 : _endHours.current,
-              !isClock ? 0 : _endMinutes.current,
-              0,
-            ),
-          ).toISOString()
-        : "";
+    const startInputDate = getIsoValue("start");
+    const endInputDate = getIsoValue("end");
 
     onChange({ start: startInputDate, end: endInputDate });
   };
@@ -1289,11 +1176,7 @@ const DatePicker: React.FC<Props> = ({
 
     if (!isEndBeforeStart(currentBound, minBound, isClock)) return;
 
-    onChange(
-      new Date(
-        Date.UTC(minBound.year, minBound.month, minBound.day, minBound.hours, minBound.minutes, 0),
-      ).toISOString(),
-    );
+    onChange(formatDateValue(minBound, isClock));
   }, [minRaw, value, multiple, isClock, isOnlyClock]);
 
   useEffect(() => {
@@ -1503,18 +1386,7 @@ const DatePicker: React.FC<Props> = ({
                   setViewMonth(_month.current);
                   setDateChanged((prev) => !prev);
                   setTimeChanged((prev) => !prev);
-                  onChange(
-                    new Date(
-                      Date.UTC(
-                        _year.current,
-                        _month.current,
-                        _day.current!,
-                        !isClock ? 0 : _hours.current,
-                        !isClock ? 0 : _minutes.current,
-                        0,
-                      ),
-                    ).toISOString(),
-                  );
+                  onChange(getIsoValue("start"));
                 })();
               }}
               onBlur={(event) => {
