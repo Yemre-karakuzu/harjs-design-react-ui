@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import Props from "./Props";
 import "../../../assets/css/components/form/date-picker/styles.css";
@@ -50,11 +50,15 @@ const DatePicker: React.FC<Props> = ({
   validation,
   multiple,
   direction,
+  label,
+  placeholder: placeholderText,
   ...attributes
 }) => {
   // variables
   const isOnlyClock = Boolean(config?.isOnlyClock);
   const isClock = Boolean(config?.isClock) || isOnlyClock;
+  // label verilince etiket alanın üstünde sabit durur; placeholder yüzen etiket olmaz
+  const placeholder = label ? undefined : placeholderText;
 
   // refs
   const _datePicker = useRef<HTMLDivElement>(null);
@@ -145,6 +149,7 @@ const DatePicker: React.FC<Props> = ({
   if (attributes.disabled) _inputsFieldClassNames.push("disabled");
 
   // hooks
+  const generatedId = useId();
   const { t } = useTranslation<IDatePickerLocale>(String(config?.locale ?? "tr"), {
     tr: { ...DatePickerTR },
     en: { ...DatePickerEN },
@@ -1226,7 +1231,11 @@ const DatePicker: React.FC<Props> = ({
   const startInputValue = draft?.field === "start" ? draft.value : DATE.ParseValue(startRaw, isClock, isOnlyClock);
   const endInputValue = draft?.field === "end" ? draft.value : DATE.ParseValue(endRaw, isClock, isOnlyClock);
 
-  return (
+  const labelId = `${generatedId}-label`;
+  const inputId = (multiple ? undefined : attributes.id) ?? `${generatedId}-start`;
+  const isRequired = Boolean(attributes.required) || Boolean(validation);
+
+  const field = (
     <div
       ref={_datePicker}
       className={[
@@ -1237,10 +1246,10 @@ const DatePicker: React.FC<Props> = ({
         .filter(Boolean)
         .join(" ")}
     >
-      {attributes.placeholder && attributes.placeholder.length > 0 && (
+      {placeholder && placeholder.length > 0 && (
         <label ref={_placeholder}>
           {validation ? "* " : ""}
-          {attributes.placeholder}
+          {placeholder}
         </label>
       )}
 
@@ -1260,12 +1269,18 @@ const DatePicker: React.FC<Props> = ({
         }}
       >
         {multiple ? (
-          <div className={_inputsFieldClassNames.join(" ")} style={attributes.style}>
+          <div
+            className={_inputsFieldClassNames.join(" ")}
+            style={attributes.style}
+            role={label ? "group" : undefined}
+            aria-labelledby={label ? labelId : undefined}
+          >
             <Flex flexDirection={direction || "row"} alignItems="center" width="100%" gap="var(--space-8)">
               {withNativeDisplay(
                 startRaw,
                 <Input
                   ref={_beginDate}
+                  id={inputId}
                   variant="borderless"
                   color={color}
                   disabled={attributes.disabled}
@@ -1334,6 +1349,8 @@ const DatePicker: React.FC<Props> = ({
               variant={variant}
               color={!Utils.IsNullOrEmpty(validation?.text) ? "red" : color}
               {...attributes}
+              id={inputId}
+              placeholder={placeholder}
               min={minRaw ? DATE.ParseValue(minRaw, isClock, isOnlyClock) : undefined}
               value={startInputValue}
               type={isOnlyClock ? "time" : isClock ? "datetime-local" : "date"}
@@ -1617,6 +1634,22 @@ const DatePicker: React.FC<Props> = ({
           </div>,
           document.body,
         )}
+    </div>
+  );
+
+  if (!label) return field;
+
+  return (
+    <div className="har-input-field">
+      <label id={labelId} className="har-input-label" htmlFor={inputId}>
+        {label}
+        {isRequired ? (
+          <span className="required" aria-hidden="true">
+            {" *"}
+          </span>
+        ) : null}
+      </label>
+      {field}
     </div>
   );
 };
