@@ -292,7 +292,12 @@ export interface KanbanBoardColumnProps<T, TColumnProperties> {
 }
 
 // Data Visualization & Nodes
-export type PieChartDataType = { value: number; text: string };
+export type PieChartDataType = {
+  value: number;
+  text: string;
+  /** Dilimin rengi: palet adı (`"blue"`) ya da CSS rengi. Verilmezse sıradaki renk kullanılır. */
+  color?: Color | (string & {});
+};
 export type View = "Day" | "Week" | "Month" | "Year";
 
 export type NodeData = {
